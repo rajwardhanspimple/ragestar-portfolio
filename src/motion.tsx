@@ -214,3 +214,69 @@ export function Arrow({ down = false }: { down?: boolean }) {
     </svg>
   );
 }
+
+/* Counts up once when seen. Only used for numbers that exist in the source material. */
+export function Counter({ to }: { to: number }) {
+  const [ref, inView] = useInView<HTMLSpanElement>();
+  const { still } = useMotion();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    if (still) return setN(to);
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 1400));
+      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [inView, still, to]);
+  return (
+    <span ref={ref} className="counter">
+      <span className="sr-only">{to.toLocaleString("en-US")}</span>
+      <span aria-hidden="true">{(still ? to : n).toLocaleString("en-US")}</span>
+    </span>
+  );
+}
+
+/* Magazine section opener: oversized number, rule, small-caps label, display title. */
+export function SectionHead({ n, label, id, title, intro }: { n: string; label: string; id: string; title: string; intro?: string }) {
+  const ref = useScrollVar<HTMLElement>(1, 0);
+  return (
+    <header ref={ref} className="shead">
+      <span className="shead-n" aria-hidden="true">
+        {n}
+      </span>
+      <p className="label shead-label">{label}</p>
+      <h2 id={id} className="display">
+        <FillText text={title} />
+      </h2>
+      {intro && <p className="lede shead-intro">{intro}</p>}
+    </header>
+  );
+}
+
+/* Marquee strip that only animates while on screen. */
+export function Ticker({ items, reverse = false, solid = false }: { items: string[]; reverse?: boolean; solid?: boolean }) {
+  const [ref, inView] = useInView<HTMLDivElement>("100px", false);
+  return (
+    <div ref={ref} className={`ticker ${reverse ? "rev" : ""} ${solid ? "solid" : ""} ${inView ? "run" : ""}`}>
+      <div className="ticker-track">
+        {[0, 1].map((k) => (
+          <ul key={k} aria-hidden={k === 1 || undefined} className={k === 1 ? "dup" : ""}>
+            {items.map((t) => (
+              <li key={t}>
+                {t}
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" />
+                </svg>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}

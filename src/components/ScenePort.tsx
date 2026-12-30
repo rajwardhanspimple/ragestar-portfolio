@@ -53,12 +53,13 @@ export default function ScenePort() {
   const track = useRef<HTMLDivElement>(null);
   const head = useScrollVar<HTMLDivElement>(1, 0);
   return (
-    <section id="sceneport" className="dark-sec scroll-mt-16" aria-labelledby="sp-title">
-      <div ref={head} className="relative overflow-hidden">
-        <span className="numeral numeral-dark" aria-hidden="true">
-          02
+    <section id="sceneport" className="section project-sec sp-sec" aria-labelledby="sp-title">
+      <div ref={head} className="spread">
+        <span className="numeral" aria-hidden="true">
+          04
         </span>
-        <div className="wrap relative py-24 md:py-36">
+        <div className="wrap relative">
+          <p className="label spread-kicker">Project 02</p>
           <p className="private">
             <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true">
               <path d="M4 8V5a4 4 0 0 1 8 0v3M2 8h12v8H2z" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -69,13 +70,14 @@ export default function ScenePort() {
             <Reveal as="span" variant="line">
               Scene
             </Reveal>
-            <Reveal as="span" variant="line" delay={120} className="serif">
+            <Reveal as="span" variant="line" delay={120} className="giant-outline">
               Port
             </Reveal>
           </h2>
           <div className="grid-12 mt-10">
             <p className="lede col-span-12 md:col-span-7">
               Takes scenes from Blender to the web as editable Three.js, so the work stays a scene you can open and change.
+              It includes PoseCheck for stock GLB and glTF animation.
             </p>
             <p className="footnote col-span-12 md:col-span-4 md:col-start-9">
               There is no public repository or demo, so none is linked. Everything below describes the project in general
@@ -84,6 +86,14 @@ export default function ScenePort() {
           </div>
           <Pipeline />
         </div>
+      </div>
+
+      <div className="wrap">
+        <h3 className="subhead">Interactive preview, private project</h3>
+        <p className="body">
+          Scroll through five chapters while the scene responds. It is an illustration built for this page, not ScenePort’s
+          code or output.
+        </p>
       </div>
 
       <div ref={track} className="wrap world">
@@ -114,6 +124,7 @@ export default function ScenePort() {
               ["Source", "Blender"],
               ["Target", "Editable Three.js"],
               ["Checks", "PoseCheck drift"],
+              ["Animation", "Stock GLB and glTF"],
               ["Environment", "Studio"],
               ["Component", "Meridian"],
               ["Status", "Private"],

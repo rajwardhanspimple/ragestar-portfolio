@@ -1,32 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FORMATS, LINKS, STEPS } from "../data";
-import { Arrow, FillText, Magnetic, Reveal, Tilt, useInView, useMotion, useScrollVar } from "../motion";
+import { Arrow, Counter, FillText, Magnetic, Reveal, Tilt, useInView, useScrollVar } from "../motion";
 import WeightDemo from "./WeightDemo";
-
-function Counter({ to }: { to: number }) {
-  const [ref, inView] = useInView<HTMLSpanElement>();
-  const { still } = useMotion();
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    if (still) return setN(to);
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 1400);
-      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, still, to]);
-  return (
-    <span ref={ref} className="counter">
-      <span className="sr-only">{to.toLocaleString("en-US")}</span>
-      <span aria-hidden="true">{(still ? to : n).toLocaleString("en-US")}</span>
-    </span>
-  );
-}
 
 /* Three 64 × 64 slices = 12,288 weights. Each small square is one weight. */
 function Slices() {
@@ -128,19 +103,19 @@ function Workflow() {
 export default function WeightLab() {
   const head = useScrollVar<HTMLDivElement>(1, 0);
   return (
-    <section id="weightlab" className="relative scroll-mt-16" aria-labelledby="wl-title">
+    <section id="weightlab" className="section project-sec" aria-labelledby="wl-title">
       {/* Opening spread */}
-      <div ref={head} className="spread-blue">
+      <div ref={head} className="spread">
         <span className="numeral" aria-hidden="true">
-          01
+          03
         </span>
-        <div className="wrap relative py-20 md:py-32">
-          <p className="spread-kicker">Project one, the flagship</p>
+        <div className="wrap relative">
+          <p className="label spread-kicker">Project 01, the public one</p>
           <h2 id="wl-title" className="giant">
             <Reveal as="span" variant="line">
               Weight
             </Reveal>
-            <Reveal as="span" variant="line" delay={120} className="serif">
+            <Reveal as="span" variant="line" delay={120} className="giant-outline">
               Lab
             </Reveal>
           </h2>
@@ -150,10 +125,10 @@ export default function WeightLab() {
               and keep a way back.
             </p>
             <div className="col-span-12 flex flex-wrap gap-3 md:col-span-5 md:justify-end">
-              <Magnetic href={LINKS.demo} className="cta cta-white">
+              <Magnetic href={LINKS.demo} className="cta cta-blue">
                 Live demo <Arrow />
               </Magnetic>
-              <Magnetic href={LINKS.repo} className="cta cta-line">
+              <Magnetic href={LINKS.repo} className="cta cta-ink">
                 Repository <Arrow />
               </Magnetic>
             </div>
@@ -173,7 +148,7 @@ export default function WeightLab() {
         <h3 className="bignum">
           <Counter to={12288} />
           <span className="bignum-tail">
-            <span className="sr-only"> · </span>BF16 <span aria-hidden="true">·</span> <em>Qwen</em>
+            <span className="sr-only">, </span>BF16 <em>Qwen</em>
           </span>
         </h3>
         <div className="grid-12 mt-12">
@@ -196,7 +171,7 @@ export default function WeightLab() {
         </div>
       </div>
 
-      <div className="border-y border-ink">
+      <div className="border-y border-ink bg-white/80">
         <Workflow />
       </div>
 

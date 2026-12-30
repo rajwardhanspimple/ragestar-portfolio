@@ -7,12 +7,13 @@ export const LINKS = {
 };
 
 export const NAV = [
-  ["01", "Work", "work"],
-  ["02", "WeightLab", "weightlab"],
-  ["03", "ScenePort", "sceneport"],
-  ["04", "Principles", "principles"],
-  ["05", "Capabilities", "capabilities"],
-  ["06", "Contact", "contact"],
+  ["Profile", "profile"],
+  ["Work", "work"],
+  ["WeightLab", "weightlab"],
+  ["ScenePort", "sceneport"],
+  ["Approach", "approach"],
+  ["Capabilities", "capabilities"],
+  ["Contact", "contact"],
 ] as const;
 
 export type FormatId = "SafeTensors" | "GGUF" | "ONNX" | "NumPy";

@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { LINKS } from "../data";
-import { Arrow, FillText, Letters, Magnetic, Reveal, useScrollVar } from "../motion";
+import { useState, type CSSProperties } from "react";
+import { LINKS, STEPS } from "../data";
+import { Arrow, Letters, Magnetic, Reveal, SectionHead, Ticker, useScrollVar } from "../motion";
 
 const PRINCIPLES = [
   ["Inspect before you change", "Look at the actual values and the actual scene first.", "WeightLab, ScenePort"],
@@ -11,14 +11,65 @@ const PRINCIPLES = [
   ["Precision over decoration", "Show how a value rounds and where a pose differs. The detail is the point.", "Both"],
 ];
 
-export function Principles() {
+const PATHS = [
+  {
+    name: "WeightLab path",
+    lead: "Numbers first, with a way back.",
+    steps: STEPS.map((x) => [x.key, x.body]),
+  },
+  {
+    name: "ScenePort path",
+    lead: "Author once, keep editing on the web.",
+    steps: [
+      ["Author", "Set up objects, transforms, cameras and poses in Blender."],
+      ["Export", "Carry the scene into Three.js as an editable scene, not a rendered image or video."],
+      ["Edit", "Open the web scene, look it over and adjust it."],
+      ["Verify", "Use PoseCheck to compare the authored pose with what the web scene shows."],
+    ],
+  },
+];
+
+function Path({ name, lead, steps }: (typeof PATHS)[number]) {
+  const ref = useScrollVar<HTMLDivElement>(0.85, 0.3);
   return (
-    <section id="principles" className="blue-sec scroll-mt-16" aria-labelledby="pr-title">
-      <div className="wrap py-24 md:py-36">
-        <h2 id="pr-title" className="display">
-          <FillText text="Principles" />
-        </h2>
-        <p className="lede mt-6">Six working rules, read off how the two projects behave.</p>
+    <div ref={ref} className="path">
+      <div className="path-head">
+        <h3>{name}</h3>
+        <p className="serif">{lead}</p>
+      </div>
+      <ol style={{ "--n": steps.length } as CSSProperties}>
+        {steps.map(([t, d], i) => (
+          <li key={t} style={{ "--at": i / steps.length } as CSSProperties}>
+            <span className="path-n" aria-hidden="true">
+              {i + 1}
+            </span>
+            <h4>{t}</h4>
+            <p>{d}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function Approach() {
+  return (
+    <section id="approach" className="section" aria-labelledby="approach-title">
+      <div className="wrap">
+        <SectionHead
+          n="05"
+          label="Process"
+          id="approach-title"
+          title="Approach"
+          intro="Two working paths, then six rules read off how the two projects behave."
+        />
+        {PATHS.map((x) => (
+          <Path key={x.name} {...x} />
+        ))}
+
+        <h3 id="principles" className="subhead">
+          Six working rules
+        </h3>
         <ol className="principles">
           {PRINCIPLES.map(([t, d, from], i) => (
             <Reveal as="li" key={t} variant="rule">
@@ -26,7 +77,7 @@ export function Principles() {
                 <span className="p-n" aria-hidden="true">
                   {i + 1}
                 </span>
-                <h3>{t}</h3>
+                <h4>{t}</h4>
                 <p>{d}</p>
                 <p className="p-from">Seen in: {from}</p>
               </div>
@@ -57,17 +108,26 @@ const CAPS = [
     items: ["Editorial typography", "Interaction design", "Motion", "Accessibility"],
     text: "Making dense, technical material readable and operable, including by keyboard and with motion turned off.",
   },
+  {
+    title: "This site",
+    lead: "The portfolio stack",
+    items: ["React", "TypeScript", "Vite", "Tailwind CSS", "Three.js"],
+    text: "What the portfolio you are reading is built with.",
+  },
 ];
 
 export function Capabilities() {
   const [open, setOpen] = useState(0);
   return (
-    <section id="capabilities" className="relative scroll-mt-16" aria-labelledby="cap-title">
-      <div className="wrap py-24 md:py-36">
-        <h2 id="cap-title" className="display">
-          <FillText text="Capabilities" />
-        </h2>
-        <p className="body mt-6">Only what the two projects involve. No scores, no percentages.</p>
+    <section id="capabilities" className="section" aria-labelledby="cap-title">
+      <div className="wrap">
+        <SectionHead
+          n="06"
+          label="Stack, as evidenced by the work"
+          id="cap-title"
+          title="Capabilities"
+          intro="Only what the projects and this site involve. No scores, no percentages."
+        />
         <div className="mt-14 border-t-2 border-ink">
           {CAPS.map((c, i) => (
             <div key={c.title} className={`cap ${open === i ? "open" : ""}`}>
@@ -106,11 +166,13 @@ export function Capabilities() {
 }
 
 export function Contact() {
-  const ref = useScrollVar<HTMLDivElement>(1, 0.78);
+  const ref = useScrollVar<HTMLDivElement>(1, 0.7);
   return (
     <>
-      <section id="contact" className="contact scroll-mt-16" aria-labelledby="ct-title">
-        <div className="wrap py-24 md:py-36">
+      <section id="contact" className="section contact" aria-labelledby="ct-title">
+        <Ticker items={["WeightLab", "ScenePort", "RageStar"]} />
+        <div className="wrap contact-inner">
+          <p className="label shead-label">07, Contact</p>
           <h2 id="ct-title" className="contact-title">
             <Reveal as="span" variant="line">
               The code is
@@ -121,19 +183,32 @@ export function Contact() {
           </h2>
           <p className="lede mt-8">GitHub is the one place to reach me and follow the work.</p>
           <Magnetic href={LINKS.github} className="mega">
-            <span>Find me on GitHub</span>
+            <span>
+              <span className="mega-small label">Find me on GitHub</span>
+              <span className="mega-handle">rajwardhanspimple</span>
+            </span>
             <Arrow />
           </Magnetic>
-          <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-2">
+          <ul className="link-rows">
+            {[
+              ["WeightLab live demo", "Open the tool in your browser", LINKS.demo],
+              ["WeightLab repository", "Source code on GitHub", LINKS.repo],
+              ["WeightLab v0.3.0", "Release notes for Expert Zero", LINKS.release],
+            ].map(([t, d, href]) => (
+              <li key={href}>
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  <span className="link-title">{t}</span>
+                  <span className="link-desc">{d}</span>
+                  <Arrow />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
             <li>
-              <a className="ulink tap" href={LINKS.demo} target="_blank" rel="noopener noreferrer">
-                WeightLab live demo<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </li>
-            <li>
-              <a className="ulink tap" href={LINKS.repo} target="_blank" rel="noopener noreferrer">
-                WeightLab repository<span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              <p>
+                <span className="link-title">ScenePort</span>
+                <span className="link-desc">Private, so there is no public link</span>
+              </p>
             </li>
           </ul>
         </div>

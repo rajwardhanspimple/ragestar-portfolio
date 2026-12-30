@@ -7,6 +7,7 @@ import { useMotion } from "../motion";
 
 const BLUE = 0x0a3cff;
 const PALE = 0x8fa6ff;
+const PARTS = ["Body", "Nose", "Fin", "Ring"];
 const TOLERANCE = 2; // degrees, a threshold chosen for this demo only
 
 const POSES: [string, number, number, number][] = [
@@ -34,6 +35,8 @@ type State = {
   ghost: boolean;
   meridian: boolean;
   orbit: { yaw: number; pitch: number };
+  hidden: boolean[];
+  picked: number;
 };
 
 export default function SceneStage({ track }: { track: RefObject<HTMLElement | null> }) {
@@ -50,6 +53,8 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
   const [wire, setWire] = useState(false);
   const [ghost, setGhost] = useState(true);
   const [meridian, setMeridian] = useState(false);
+  const [hidden, setHidden] = useState([false, false, false, false]);
+  const [picked, setPicked] = useState(-1);
   const [failed, setFailed] = useState(false);
   const [announce, setAnnounce] = useState("");
 
@@ -60,6 +65,8 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
     ghost: true,
     meridian: false,
     orbit: { yaw: 0, pitch: 0 },
+    hidden: [false, false, false, false],
+    picked: -1,
   });
   const kick = useRef(() => {});
   const modeRef = useRef(mode);
@@ -100,6 +107,8 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
     s.wire = wire;
     s.ghost = ghost;
     s.meridian = meridian;
+    s.hidden = hidden;
+    s.picked = picked;
     paintReadout();
     kick.current();
   });
@@ -118,17 +127,17 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
     renderer.domElement.setAttribute("aria-hidden", "true");
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x000000, 9, 20);
+    scene.fog = new THREE.Fog(0xffffff, 9, 20);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x061a66, 1.6));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x0a3cff, 1.6));
     const key = new THREE.DirectionalLight(0xffffff, 2.2);
     key.position.set(4, 6, 5);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(BLUE, 3);
+    const rim = new THREE.DirectionalLight(0xffffff, 1.4);
     rim.position.set(-6, 1, -4);
     scene.add(rim);
 
-    const grid = new THREE.GridHelper(24, 24, BLUE, 0x14286e);
+    const grid = new THREE.GridHelper(24, 24, BLUE, 0xc7d2ff);
     grid.position.y = -2.1;
     scene.add(grid);
 
@@ -146,18 +155,20 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
       g.add(body, nose, fin, ring);
       return g;
     };
-    const solidMat = new THREE.MeshStandardMaterial({ color: 0x3560ff, roughness: 0.42, metalness: 0.15, flatShading: true, transparent: true });
-    const wireMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true });
-    const ghostMat = new THREE.MeshBasicMaterial({ color: PALE, wireframe: true, transparent: true, opacity: 0.3, depthWrite: false });
+    const solidMat = new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.42, metalness: 0.15, flatShading: true, transparent: true });
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x000000, wireframe: true, transparent: true });
+    const ghostMat = new THREE.MeshBasicMaterial({ color: BLUE, wireframe: true, transparent: true, opacity: 0.22, depthWrite: false });
     const solid = makeObject(solidMat);
     const lines = makeObject(wireMat);
     const ghostObj = makeObject(ghostMat);
     ghostObj.scale.setScalar(1.04);
     scene.add(solid, lines, ghostObj);
+    // the part picked in the outliner turns black
+    const pickMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.5, flatShading: true, transparent: true });
 
     const meridianRing = new THREE.Mesh(
       new THREE.TorusGeometry(2.5, 0.014, 6, 128),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      new THREE.MeshBasicMaterial({ color: 0x000000 }),
     );
     meridianRing.rotation.set(0.2, 0.9, 0);
     scene.add(meridianRing);
@@ -223,7 +234,7 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
       const sph = new THREE.Spherical().setFromVector3(pos);
       sph.theta += s.orbit.yaw;
       sph.phi = THREE.MathUtils.clamp(sph.phi - s.orbit.pitch, 0.15, Math.PI - 0.5);
-      if (camera.aspect < 1.1) sph.radius *= 1.15;
+      sph.radius *= camera.aspect < 1.1 ? 1.3 : 1.18;
       camera.position.setFromSpherical(sph);
       camera.lookAt(0, -0.15, 0);
 
@@ -237,6 +248,12 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
       solid.visible = solidMat.opacity > 0.01;
       wireMat.opacity = s.wire ? 0.9 : 1 - across * 0.88;
       ghostObj.visible = s.ghost;
+      pickMat.opacity = solidMat.opacity;
+      PARTS.forEach((_, n) => {
+        const mesh = solid.children[n] as THREE.Mesh;
+        mesh.material = s.picked === n ? pickMat : solidMat;
+        solid.children[n].visible = lines.children[n].visible = ghostObj.children[n].visible = !s.hidden[n];
+      });
       meridianRing.visible = s.meridian;
       keys.forEach((k, n) => {
         k.scale.setScalar(n === s.pose ? 1.9 : 1);
@@ -297,6 +314,7 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
         m.geometry?.dispose();
         if (m.material) ([] as THREE.Material[]).concat(m.material).forEach((x) => x.dispose());
       });
+      pickMat.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       kick.current = () => {};
@@ -377,7 +395,9 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
             </text>
           </svg>
         )}
-        <p className="demo-tag">Illustrative scene, not ScenePort output</p>
+        <p className="demo-tag">
+          <b>Private project.</b> Illustrative scene, not ScenePort output
+        </p>
         <p className="drift">
           <span className="drift-label">PoseCheck drift</span>
           <span ref={drift} className="drift-val">
@@ -391,6 +411,32 @@ export default function SceneStage({ track }: { track: RefObject<HTMLElement | n
       </div>
 
       <div className="controls">
+        <fieldset className="outliner">
+          <legend>Scene objects: select or hide</legend>
+          {PARTS.map((name, n) => (
+            <span key={name} className="part">
+              <button
+                className="tgl"
+                aria-pressed={picked === n}
+                aria-label={`Select ${name}`}
+                onClick={() => setPicked(picked === n ? -1 : n)}
+              >
+                {name}
+              </button>
+              <button
+                className="tgl"
+                aria-pressed={!hidden[n]}
+                aria-label={`${name} visible`}
+                onClick={() => setHidden((h) => h.map((x, k) => (k === n ? !x : x)))}
+              >
+                <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M1 6c2-3.3 4.700-5 8-5s6 1.700 8 5c-2 3.300-4.700 5-8 5S3 9.300 1 6z" />
+                  {hidden[n] ? <path d="M2 11 16 1" /> : <circle cx="9" cy="6" r="2" />}
+                </svg>
+              </button>
+            </span>
+          ))}
+        </fieldset>
         <fieldset>
           <legend>Authored keyframe</legend>
           {POSES.map(([n], i) => (

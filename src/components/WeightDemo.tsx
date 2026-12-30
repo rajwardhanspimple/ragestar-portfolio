@@ -24,6 +24,19 @@ const ORIGINAL = Array.from({ length: SIZE * SIZE }, (_, i) => {
 type Stage = "Edit" | "Restore" | "Export" | "Check" | "Save";
 const FLOW: Stage[] = ["Edit", "Restore", "Export", "Check", "Save"];
 
+// Read a 16-bit BF16 pattern back as a number.
+function fromBits(bits: number) {
+  u32[0] = (bits << 16) >>> 0;
+  return f32[0];
+}
+
+// Eight equal buckets from −0.8 to 0.8; values outside land in the end buckets.
+const bucket = (list: number[]) => {
+  const out = Array(8).fill(0) as number[];
+  list.forEach((v) => out[Math.min(7, Math.max(0, Math.floor((v + 0.8) / 0.2)))]++);
+  return out;
+};
+
 const pos = (i: number) => `row ${Math.floor(i / SIZE)}, column ${i % SIZE}`;
 const fmt = (v: number) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
 
@@ -70,6 +83,13 @@ export default function WeightDemo() {
     if (draft.trim() === "" || !Number.isFinite(n) || Math.abs(n) > 1000)
       return say("Edit not applied. Enter a number between −1000 and 1000.");
     write(sel, n);
+  };
+
+  const flip = (bit: number) => {
+    const next = fromBits(toBF16(values[sel]).bits ^ (1 << bit));
+    if (!Number.isFinite(next) || Math.abs(next) > 1000)
+      return say(`Bit ${bit} not flipped: the result would leave this demo's range of −1000 to 1000.`);
+    write(sel, next);
   };
 
   const restore = () => {
@@ -154,6 +174,10 @@ export default function WeightDemo() {
   };
 
   const shown = hover ?? sel;
+  const bits = toBF16(values[sel]).bits;
+  const now = bucket(values);
+  const was = bucket(ORIGINAL);
+  const top = Math.max(...now, ...was);
 
   return (
     <div className="lab" role="group" aria-labelledby="lab-title">
@@ -211,6 +235,50 @@ export default function WeightDemo() {
             {hover !== null ? "Hovering" : "Selected"} {pos(shown)}: <b>{values[shown]}</b>, stored bits{" "}
             <b>0x{toBF16(values[shown]).bits.toString(16).padStart(4, "0").toUpperCase()}</b>
           </p>
+
+          <div className="bits" role="group" aria-label={`The 16 bits of the value at ${pos(sel)}. Press a bit to flip it.`}>
+            <p className="label">Flip a bit: 1 sign, 8 exponent, 7 mantissa</p>
+            <div className="bit-row">
+              {Array.from({ length: 16 }, (_, k) => {
+                const bit = 15 - k;
+                const on = (bits >> bit) & 1;
+                const part = bit === 15 ? "sign" : bit >= 7 ? "exponent" : "mantissa";
+                return (
+                  <button
+                    key={bit}
+                    className={`bit bit-${part}`}
+                    aria-pressed={!!on}
+                    aria-label={`Bit ${bit}, ${part}, ${on}`}
+                    disabled={running}
+                    onClick={() => flip(bit)}
+                  >
+                    {on}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <figure className="histo">
+            <figcaption className="label">Spread of the 36 sample values: solid is now, outline is original</figcaption>
+            <div
+              className="histo-bars"
+              role="img"
+              aria-label={`Counts per bucket from −0.8 to 0.8, now: ${now.join(", ")}. Original: ${was.join(", ")}.`}
+            >
+              {now.map((n, i) => (
+                <span key={i}>
+                  <i style={{ transform: `scaleY(${n / top})` }} />
+                  <em style={{ height: `${(was[i] / top) * 100}%` }} />
+                </span>
+              ))}
+            </div>
+            <p className="histo-axis small" aria-hidden="true">
+              <span>−0.8</span>
+              <span>0</span>
+              <span>0.8</span>
+            </p>
+          </figure>
         </div>
 
         <div className="lab-controls">
